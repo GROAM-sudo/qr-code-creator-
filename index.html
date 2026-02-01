@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Générateur QR – Dreamscape</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+/* ─── Reset & Variables ─── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --clr-bg:#08070f;
+  --clr-card:rgba(255,255,255,.045);
+  --clr-border:rgba(255,255,255,.07);
+  --clr-text:#ddd6ee;
+  --clr-muted:rgba(210,195,235,.42);
+  --clr-accent:linear-gradient(135deg,#a78bfa,#60a5fa,#c084fc);
+  --clr-input-bg:rgba(255,255,255,.035);
+  --radius-card:26px;
+  --radius-input:14px;
+  --font-display:'Cormorant Garamond',serif;
+  --font-body:'Jost',sans-serif;
+}
+
+/* ─── Body & Background ─── */
+html,body{min-height:100%;background:var(--clr-bg);color:var(--clr-text);font-family:var(--font-body);overflow-x:hidden}
+
+/* Cosmic layers */
+.cosmos{position:fixed;inset:0;z-index:0;pointer-events:none}
+.cosmos::before{
+  content:'';position:absolute;inset:0;
+  background:
+    radial-gradient(ellipse 140% 70% at 15% 85%,rgba(100,55,190,.13) 0%,transparent 55%),
+    radial-gradient(ellipse 90% 90% at 82% 18%,rgba(55,100,200,.1) 0%,transparent 55%),
+    radial-gradient(ellipse 70% 50% at 50% 55%,rgba(160,75,210,.07) 0%,transparent 60%);
+}
+
+/* Stars */
+.stars{
+  position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:
+    radial-gradient(1.2px 1.2px at 8% 12%,rgba(255,255,255,.65),transparent),
+    radial-gradient(1px 1px at 22% 58%,rgba(255,255,255,.45),transparent),
+    radial-gradient(1.4px 1.4px at 38% 22%,rgba(255,255,255,.55),transparent),
+    radial-gradient(1px 1px at 52% 73%,rgba(255,255,255,.4),transparent),
+    radial-gradient(1.3px 1.3px at 67% 33%,rgba(255,255,255,.6),transparent),
+    radial-gradient(1px 1px at 81% 52%,rgba(255,255,255,.42),transparent),
+    radial-gradient(1px 1px at 14% 82%,rgba(255,255,255,.38),transparent),
+    radial-gradient(1.4px 1.4px at 58% 8%,rgba(255,255,255,.55),transparent),
+    radial-gradient(1px 1px at 91% 77%,rgba(255,255,255,.44),transparent),
+    radial-gradient(1.2px 1.2px at 34% 43%,rgba(255,255,255,.32),transparent),
+    radial-gradient(1px 1px at 75% 14%,rgba(255,255,255,.5),transparent),
+    radial-gradient(1.3px 1.3px at 4% 38%,rgba(255,255,255,.36),transparent),
+    radial-gradient(1px 1px at 46% 91%,rgba(255,255,255,.42),transparent),
+    radial-gradient(1px 1px at 88% 42%,rgba(255,255,255,.3),transparent),
+    radial-gradient(1.2px 1.2px at 60% 65%,rgba(255,255,255,.38),transparent),
+    radial-gradient(1px 1px at 28% 5%,rgba(255,255,255,.48),transparent),
+    radial-gradient(1.3px 1.3px at 95% 68%,rgba(255,255,255,.35),transparent),
+    radial-gradient(1px 1px at 17% 48%,rgba(255,255,255,.42),transparent);
+  animation:twinkle 9s ease-in-out infinite alternate;
+}
+@keyframes twinkle{from{opacity:.55}to{opacity:1}}
+
+/* Floating orbs */
+.orb{position:fixed;border-radius:50%;filter:blur(90px);pointer-events:none;z-index:0}
+.orb1{width:320px;height:320px;background:rgba(110,55,200,.1);top:-110px;left:-110px;animation:drift 20s ease-in-out infinite alternate}
+.orb2{width:260px;height:260px;background:rgba(55,110,210,.09);bottom:-90px;right:-90px;animation:drift 22s ease-in-out infinite alternate-reverse}
+.orb3{width:190px;height:190px;background:rgba(170,75,160,.08);top:45%;left:62%;animation:drift 16s ease-in-out infinite alternate;animation-delay:-6s}
+@keyframes drift{0%{transform:translate(0,0) scale(1)}100%{transform:translate(38px,28px) scale(1.12)}}
+
+/* ─── Layout ─── */
+.app{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:52px 20px 70px}
+
+/* Header */
+.header{text-align:center;margin-bottom:44px;animation:fadeDown .8s ease both}
+.header h1{
+  font-family:var(--font-display);font-size:clamp(2.2rem,5.5vw,3.4rem);
+  font-weight:300;letter-spacing:-.5px;line-height:1.15;margin-bottom:10px;
+  background:var(--clr-accent);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.header p{font-family:var(--font-display);font-style:italic;color:var(--clr-muted);font-size:1.05rem;font-weight:300}
+@keyframes fadeDown{from{opacity:0;transform:translateY(-18px)}to{opacity:1;transform:translateY(0)}}
+
+/* Card */
+.card{
+  width:100%;max-width:470px;
+  background:var(--clr-card);backdrop-filter:blur(28px);-webkit-backdrop-filter:blur(28px);
+  border:1px solid var(--clr-border);border-radius:var(--radius-card);
+  padding:36px 30px;
+  box-shadow:0 8px 52px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.05);
+  animation:fadeUp .7s .15s ease both;
+  transition:box-shadow .4s;
+}
+.card:hover{box-shadow:0 12px 68px rgba(80,45,160,.18),inset 0 1px 0 rgba(255,255,255,.07)}
+@keyframes fadeUp{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:translateY(0)}}
+
+/* Tabs */
+.tabs{display:flex;gap:5px;background:rgba(0,0,0,.22);border-radius:16px;padding:5px;margin-bottom:30px}
+.tab{
+  flex:1;padding:9px 6px;border:none;border-radius:12px;
+  background:transparent;color:var(--clr-muted);
+  font-family:var(--font-body);font-size:.78rem;font-weight:400;letter-spacing:.4px;
+  cursor:pointer;transition:all .3s ease;text-transform:uppercase;
+}
+.tab:hover{color:rgba(220,205,250,.75)}
+.tab.active{
+  background:linear-gradient(135deg,rgba(120,75,210,.38),rgba(75,120,210,.38));
+  color:#fff;box-shadow:0 2px 14px rgba(100,60,200,.22);font-weight:500;
+}
+
+/* Panels */
+.panel{display:none;animation:panelIn .35s ease both}
+.panel.active{display:block}
+@keyframes panelIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+/* Fields */
+.field{margin-bottom:18px}
+.field label{
+  display:block;font-size:.7rem;font-weight:500;color:var(--clr-muted);
+  text-transform:uppercase;letter-spacing:1.1px;margin-bottom:7px;
+}
+.field input,.field textarea{
+  width:100%;padding:12px 16px;border-radius:var(--radius-input);
+  border:1px solid var(--clr-border);background:var(--clr-input-bg);
+  color:var(--clr-text);font-family:var(--font-body);font-size:.9rem;
+  outline:none;transition:all .3s ease;
+}
+.field input::placeholder,.field textarea::placeholder{color:rgba(210,195,235,.25)}
+.field input:focus,.field textarea:focus{
+  border-color:rgba(140,100,225,.45);background:rgba(255,255,255,.06);
+  box-shadow:0 0 0 3px rgba(140,100,225,.1);
+}
+.field textarea{resize:vertical;min-height:88px;line-height:1.55}
+
+/* Contact grid */
+.cgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.cgrid .full{grid-column:1/-1}
+
+/* Buttons */
+.btn-row{display:flex;gap:10px;margin-top:26px}
+.btn{
+  flex:1;padding:12px 18px;border-radius:14px;border:none;
+  font-family:var(--font-body);font-size:.85rem;font-weight:500;
+  cursor:pointer;transition:all .3s ease;position:relative;overflow:hidden;
+}
+.btn::after{content:'';position:absolute;inset:0;background:rgba(255,255,255,0);transition:background .3s}
+.btn:active::after{background:rgba(255,255,255,.08)}
+.btn-primary{
+  background:linear-gradient(135deg,rgba(120,75,215,.65),rgba(75,125,220,.65));
+  color:#fff;box-shadow:0 4px 22px rgba(100,60,200,.28);
+}
+.btn-primary:hover:not(:disabled){box-shadow:0 6px 32px rgba(100,60,200,.4);transform:translateY(-1px)}
+.btn-primary:disabled{opacity:.35;cursor:not-allowed;transform:none;box-shadow:none}
+.btn-ghost{
+  background:rgba(255,255,255,.06);color:var(--clr-muted);border:1px solid var(--clr-border);
+}
+.btn-ghost:hover{background:rgba(255,255,255,.1);color:var(--clr-text)}
+
+/* Result section */
+.result{
+  margin-top:36px;text-align:center;
+  animation:fadeUp .4s ease both;
+}
+.result-card{
+  background:var(--clr-card);backdrop-filter:blur(28px);-webkit-backdrop-filter:blur(28px);
+  border:1px solid var(--clr-border);border-radius:var(--radius-card);
+  padding:32px 28px 28px;max-width:470px;margin:0 auto;
+  box-shadow:0 8px 52px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.05);
+}
+.qr-wrap{
+  display:flex;justify-content:center;margin-bottom:22px;
+}
+.qr-wrap #qrcode{
+  border-radius:16px;overflow:hidden;
+  box-shadow:0 4px 28px rgba(0,0,0,.35);
+}
+/* Make the internal QR canvas/table rounded */
+.qr-wrap #qrcode img{border-radius:16px}
+
+.qr-label{
+  font-family:var(--font-display);font-style:italic;font-size:.95rem;
+  color:var(--clr-muted);margin-bottom:20px;word-break:break-all;
+  max-width:340px;margin-left:auto;margin-right:auto;line-height:1.5;
+}
+.action-row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.btn-sm{
+  padding:9px 18px;border-radius:12px;border:none;font-family:var(--font-body);
+  font-size:.78rem;font-weight:500;cursor:pointer;transition:all .3s;
+}
+.btn-dl{
+  background:linear-gradient(135deg,rgba(120,75,215,.55),rgba(75,125,220,.55));
+  color:#fff;box-shadow:0 3px 16px rgba(100,60,200,.24);
+}
+.btn-dl:hover{box-shadow:0 5px 24px rgba(100,60,200,.38);transform:translateY(-1px)}
+.btn-cp{
+  background:rgba(255,255,255,.07);color:var(--clr-muted);
+  border:1px solid var(--clr-border);
+}
+.btn-cp:hover{background:rgba(255,255,255,.12);color:var(--clr-text)}
+.btn-cp.copied{background:rgba(80,180,140,.2);color:#7fffd4;border-color:rgba(80,180,140,.3)}
+.btn-back{
+  background:rgba(255,255,255,.06);color:var(--clr-muted);
+  border:1px solid var(--clr-border);margin-top:16px;width:100%;
+}
+.btn-back:hover{background:rgba(255,255,255,.1);color:var(--clr-text)}
+
+/* Responsive */
+@media(max-width:480px){
+  .app{padding:36px 14px 60px}
+  .card,.result-card{padding:26px 18px}
+  .cgrid{grid-template-columns:1fr}
+  .cgrid .full{grid-column:auto}
+}
+</style>
+</head>
+<body>
+
+<!-- Atmosphere -->
+<div class="cosmos"></div>
+<div class="stars"></div>
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+<div class="orb orb3"></div>
+
+<!-- App -->
+<div class="app">
+
+  <!-- Header -->
+  <div class="header">
+    <h1>Dreamscape QR</h1>
+    <p>Créez des codes QR dans un murmure d'étoiles</p>
+  </div>
+
+  <!-- Generator Card -->
+  <div class="card" id="generatorCard">
+    <!-- Tabs -->
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('url')">🔗 URL</button>
+      <button class="tab" onclick="switchTab('text')">✦ Texte</button>
+      <button class="tab" onclick="switchTab('contact')">☽ Contact</button>
+    </div>
+
+    <!-- URL Panel -->
+    <div class="panel active" id="panel-url">
+      <div class="field">
+        <label>Adresse URL</label>
+        <input type="text" id="input-url" placeholder="exemple.com" oninput="validate()"/>
+      </div>
+    </div>
+
+    <!-- Text Panel -->
+    <div class="panel" id="panel-text">
+      <div class="field">
+        <label>Votre texte</label>
+        <textarea id="input-text" placeholder="Écrivez n'importe quel texte ici…" oninput="validate()"></textarea>
+      </div>
+    </div>
+
+    <!-- Contact Panel -->
+    <div class="panel" id="panel-contact">
+      <div class="cgrid">
+        <div class="field full">
+          <label>Nom complet</label>
+          <input type="text" id="c-name" placeholder="Jean Dupont" oninput="validate()"/>
+        </div>
+        <div class="field">
+          <label>Téléphone</label>
+          <input type="tel" id="c-phone" placeholder="+33 6 00 00 00 00" oninput="validate()"/>
+        </div>
+        <div class="field">
+          <label>Email</label>
+          <input type="email" id="c-email" placeholder="jean@mail.com" oninput="validate()"/>
+        </div>
+        <div class="field full">
+          <label>Entreprise</label>
+          <input type="text" id="c-company" placeholder="Acme Corp" oninput="validate()"/>
+        </div>
+        <div class="field full">
+          <label>Adresse</label>
+          <input type="text" id="c-address" placeholder="1 Rue de la Paix, Paris" oninput="validate()"/>
+        </div>
+      </div>
+    </div>
+
+    <!-- Buttons -->
+    <div class="btn-row">
+      <button class="btn btn-primary" id="btnGenerate" onclick="generate()" disabled>Générer le QR</button>
+    </div>
+  </div>
+
+  <!-- Result -->
+  <div class="result" id="resultSection" style="display:none">
+    <div class="result-card">
+      <div class="qr-wrap"><div id="qrcode"></div></div>
+      <div class="qr-label" id="qrLabel"></div>
+      <div class="action-row">
+        <button class="btn-sm btn-dl" onclick="downloadQR()">⬇ Télécharger</button>
+        <button class="btn-sm btn-cp" id="btnCopy" onclick="copyData()">📋 Copier</button>
+      </div>
+      <button class="btn btn-back btn-ghost" onclick="goBack()">← Retour</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ─── State ──────────────────────────────────────────
+let currentTab = 'url';
+let currentData = '';
+
+// ─── Tabs ───────────────────────────────────────────
+function switchTab(tab){
+  currentTab = tab;
+  document.querySelectorAll('.tab').forEach((t,i)=>{
+    t.classList.toggle('active', ['url','text','contact'][i]===tab);
+  });
+  document.querySelectorAll('.panel').forEach((p,i)=>{
+    p.classList.toggle('active', ['url','text','contact'][i]===tab);
+  });
+  validate();
+}
+
+// ─── Validation ─────────────────────────────────────
+function validate(){
+  let ok = false;
+  if(currentTab==='url')    ok = document.getElementById('input-url').value.trim().length>0;
+  if(currentTab==='text')   ok = document.getElementById('input-text').value.trim().length>0;
+  if(currentTab==='contact'){
+    const n = document.getElementById('c-name').value.trim();
+    const p = document.getElementById('c-phone').value.trim();
+    const e = document.getElementById('c-email').value.trim();
+    ok = n.length>0 || p.length>0 || e.length>0;
+  }
+  document.getElementById('btnGenerate').disabled = !ok;
+}
+
+// ─── Build data string ──────────────────────────────
+function buildData(){
+  if(currentTab==='url'){
+    let u = document.getElementById('input-url').value.trim();
+    // Ensure https:// so camera scan opens URL directly
+    if(u && !/^https?:\/\//i.test(u)) u = 'https://' + u;
+    return u;
+  }
+  if(currentTab==='text') return document.getElementById('input-text').value.trim();
+
+  // vCard for contact
+  const g = id => document.getElementById(id).value.trim();
+  let lines = ['BEGIN:VCARD','VERSION:3.0'];
+  if(g('c-name'))    lines.push('FN:'+g('c-name'));
+  if(g('c-phone'))   lines.push('TEL:'+g('c-phone'));
+  if(g('c-email'))   lines.push('EMAIL:'+g('c-email'));
+  if(g('c-company')) lines.push('ORG:'+g('c-company'));
+  if(g('c-address')) lines.push('ADR:;;'+g('c-address')+';;;');
+  lines.push('END:VCARD');
+  return lines.join('\n');
+}
+
+// ─── Generate ───────────────────────────────────────
+function generate(){
+  currentData = buildData();
+  if(!currentData) return;
+
+  // Hide generator, show result
+  document.getElementById('generatorCard').style.display = 'none';
+  document.getElementById('resultSection').style.display = 'block';
+
+  // Label
+  let labelTxt = currentData;
+  if(currentTab==='contact') labelTxt = 'Carte de contact vCard';
+  document.getElementById('qrLabel').textContent = labelTxt;
+
+  // Clear & render QR
+  const el = document.getElementById('qrcode');
+  el.innerHTML = '';
+  new QRCode(el, {
+    text: currentData,
+    width: 240,
+    height: 240,
+    colorDark: '#1a1028',
+    colorLight: '#ffffff',
+    correctLevel: QRCode.CorrectLevel.M
+  });
+
+  // Reset copy button
+  document.getElementById('btnCopy').className = 'btn-sm btn-cp';
+  document.getElementById('btnCopy').textContent = '📋 Copier';
+}
+
+// ─── Download ───────────────────────────────────────
+function downloadQR(){
+  const img = document.querySelector('#qrcode img');
+  if(!img) return;
+  const a = document.createElement('a');
+  a.href = img.src;
+  a.download = 'dreamscape-qr.png';
+  a.click();
+}
+
+// ─── Copy data to clipboard ─────────────────────────
+function copyData(){
+  navigator.clipboard.writeText(currentData).then(()=>{
+    const btn = document.getElementById('btnCopy');
+    btn.textContent = '✓ Copié !';
+    btn.className = 'btn-sm btn-cp copied';
+    setTimeout(()=>{
+      btn.textContent = '📋 Copier';
+      btn.className = 'btn-sm btn-cp';
+    }, 1600);
+  });
+}
+
+// ─── Go back ────────────────────────────────────────
+function goBack(){
+  document.getElementById('generatorCard').style.display = 'block';
+  document.getElementById('resultSection').style.display = 'none';
+}
+</script>
+</body>
+</html>
